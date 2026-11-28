@@ -1,8 +1,8 @@
 // Vercel serverless function. Sends only the supplied facts to Gemini and returns a short summary.
 // Requires the GEMINI_API_KEY environment variable, set in the Vercel project settings.
+// Kept under Vercel's 10-second limit on the free tier: at most two attempts, short waits.
 
 const MODEL = "gemini-flash-latest";
-const RETRYABLE = new Set([429, 503]);
 
 // Pulls the text out of a Gemini generateContent response.
 export function extractText(data: any): string {
@@ -36,20 +36,19 @@ export default async function handler(req: any, res: any) {
   const payload = JSON.stringify({
     systemInstruction: { parts: [{ text: system }] },
     contents: [{ role: "user", parts: [{ text: JSON.stringify(facts) }] }],
-    generationConfig: { maxOutputTokens: 300, temperature: 0.2 },
+    generationConfig: { maxOutputTokens: 220, temperature: 0.2 },
   });
 
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
   let upstream: Response | undefined;
-  // Retry only when Google is busy (429 or 503), waiting a little longer each time.
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 1; attempt <= 2; attempt++) {
     upstream = await fetch(url, {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": key },
       body: payload,
     });
-    if (!RETRYABLE.has(upstream.status)) break;
-    await new Promise((r) => setTimeout(r, 1500 * attempt));
+    if (upstream.status !== 429 && upstream.status !== 503) break;
+    await new Promise((r) => setTimeout(r, 800));
   }
 
   if (!upstream || !upstream.ok) {
