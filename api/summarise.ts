@@ -1,7 +1,7 @@
 // Vercel serverless function. Sends only the supplied facts to Gemini and returns a short summary.
 // Requires the GEMINI_API_KEY environment variable, set in the Vercel project settings.
 
-const MODEL = "gemini-2.5-flash";
+const MODEL = "gemini-flash-latest";
 
 // Pulls the text out of a Gemini generateContent response.
 export function extractText(data: any): string {
