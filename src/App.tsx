@@ -27,13 +27,15 @@ export default function App() {
   return (
     <div className="min-h-screen">
       <SyntheticBanner />
-      <header className="border-b border-slate-200 bg-white px-4 py-4 sm:px-8">
-        <h1 className="text-xl font-semibold text-navy">Health Capacity Strain and Recovery Planner</h1>
-        <p className="text-sm text-slate-500">32 countries, 212 regions, 2018 to 2024</p>
-        <nav className="mt-3 flex flex-wrap gap-2">
+      <header className="border-b border-slate-200 bg-white px-4 py-3 sm:px-8 sm:py-4">
+        <h1 className="text-lg font-semibold text-navy sm:text-xl">Health Capacity Strain and Recovery Planner</h1>
+        <p className="text-xs text-slate-500 sm:text-sm">32 countries, 212 regions, 2018 to 2024</p>
+        {/* On phones the tabs scroll sideways in one line; on wider screens they wrap. */}
+        <nav className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+          aria-label="Sections">
           {TABS.map((t) => (
-            <button key={t} onClick={() => setTab(t)}
-              className={`rounded-full px-3 py-1 text-sm ${tab === t ? "bg-navy text-white" : "bg-slate-100 text-slate-700"}`}>
+            <button key={t} onClick={() => setTab(t)} aria-current={tab === t ? "page" : undefined}
+              className={`shrink-0 rounded-full px-3 py-2 text-sm sm:py-1.5 ${tab === t ? "bg-navy text-white" : "bg-slate-100 text-slate-700"}`}>
               {t}
             </button>
           ))}

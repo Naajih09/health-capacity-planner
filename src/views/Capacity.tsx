@@ -17,23 +17,29 @@ export default function Capacity({ data }: { data: Data }) {
         period: "2024 Q4 (latest quarter)",
         caveat: "The data has no admissions count, so ICU occupancy stands in for all-bed occupancy. Results are indicative, not a forecast.",
       }}>
-      <table className="min-w-full text-sm">
-        <thead className="text-left text-xs uppercase text-slate-500">
-          <tr><th className="py-2">Region</th><th>Country</th><th>Beds</th><th>Occupied (proxy)</th><th>Freed at 10%</th><th>Per 1,000 people</th></tr>
-        </thead>
-        <tbody>
-          {top.map((r) => (
-            <tr key={r.system_code} className="border-t border-slate-100">
-              <td className="py-1.5">{r.system_code}</td>
-              <td>{r.country}</td>
-              <td>{Math.round(r.beds_total).toLocaleString()}</td>
-              <td>{Math.round(r.occupied_proxy).toLocaleString()}</td>
-              <td className="font-semibold">{Math.round(r.freed_10).toLocaleString()}</td>
-              <td>{r.freed_10_per_1000_pop.toFixed(2)}</td>
+      {/* The table scrolls sideways on small screens instead of squeezing its columns. */}
+      <div className="h-full overflow-x-auto">
+        <table className="w-full min-w-[520px] text-left text-xs sm:text-sm">
+          <thead className="text-xs uppercase text-slate-500">
+            <tr>
+              <th className="py-2 pr-3">Region</th><th className="pr-3">Country</th><th className="pr-3">Beds</th>
+              <th className="pr-3">Occupied (proxy)</th><th className="pr-3">Freed at 10%</th><th>Per 1,000 people</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {top.map((r) => (
+              <tr key={r.system_code} className="border-t border-slate-100">
+                <td className="py-2 pr-3">{r.system_code}</td>
+                <td className="pr-3">{r.country}</td>
+                <td className="pr-3">{Math.round(r.beds_total).toLocaleString()}</td>
+                <td className="pr-3">{Math.round(r.occupied_proxy).toLocaleString()}</td>
+                <td className="pr-3 font-semibold">{Math.round(r.freed_10).toLocaleString()}</td>
+                <td>{r.freed_10_per_1000_pop.toFixed(2)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </ChartCard>
   );
 }
