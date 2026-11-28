@@ -2,6 +2,7 @@
 // Requires the GEMINI_API_KEY environment variable, set in the Vercel project settings.
 
 const MODEL = "gemini-flash-latest";
+const RETRYABLE = new Set([429, 503]);
 
 // Pulls the text out of a Gemini generateContent response.
 export function extractText(data: any): string {
@@ -37,20 +38,22 @@ export default async function handler(req: any, res: any) {
     contents: [{ role: "user", parts: [{ text: JSON.stringify(facts) }] }],
     generationConfig: { maxOutputTokens: 300, temperature: 0.2 },
   });
-  // Retry only when Google is busy (429 or 503), with a short wait between tries.
-  let upstream: Response | null = null;
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+  let upstream: Response | undefined;
+  // Retry only when Google is busy (429 or 503), waiting a little longer each time.
   for (let attempt = 1; attempt <= 3; attempt++) {
-    upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+    upstream = await fetch(url, {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": key },
       body: payload,
     });
-    if (upstream.status !== 429 && upstream.status !== 503) break;
+    if (!RETRYABLE.has(upstream.status)) break;
     await new Promise((r) => setTimeout(r, 1500 * attempt));
   }
 
-  if (!upstream.ok) {
-    res.status(502).json({ error: `Gemini returned ${upstream.status}` });
+  if (!upstream || !upstream.ok) {
+    res.status(502).json({ error: `Gemini returned ${upstream?.status ?? "no response"}` });
     return;
   }
   const data = await upstream.json();
