@@ -32,18 +32,22 @@ export default async function handler(req: any, res: any) {
     "(3) one practical priority action that the dashboard supports. Do not claim causes. " +
     "End with the phrase: Synthetic data.";
 
-  const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-goog-api-key": key,
-    },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: system }] },
-      contents: [{ role: "user", parts: [{ text: JSON.stringify(facts) }] }],
-      generationConfig: { maxOutputTokens: 300, temperature: 0.2 },
-    }),
+  const payload = JSON.stringify({
+    systemInstruction: { parts: [{ text: system }] },
+    contents: [{ role: "user", parts: [{ text: JSON.stringify(facts) }] }],
+    generationConfig: { maxOutputTokens: 300, temperature: 0.2 },
   });
+  // Retry only when Google is busy (429 or 503), with a short wait between tries.
+  let upstream: Response | null = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": key },
+      body: payload,
+    });
+    if (upstream.status !== 429 && upstream.status !== 503) break;
+    await new Promise((r) => setTimeout(r, 1500 * attempt));
+  }
 
   if (!upstream.ok) {
     res.status(502).json({ error: `Gemini returned ${upstream.status}` });
