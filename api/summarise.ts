@@ -1,14 +1,22 @@
-// Vercel serverless function. Sends only the supplied facts to Claude and returns a short summary.
-// Requires the ANTHROPIC_API_KEY environment variable, set in the Vercel project settings.
+// Vercel serverless function. Sends only the supplied facts to Gemini and returns a short summary.
+// Requires the GEMINI_API_KEY environment variable, set in the Vercel project settings.
+
+const MODEL = "gemini-2.5-flash";
+
+// Pulls the text out of a Gemini generateContent response.
+export function extractText(data: any): string {
+  const parts = data?.candidates?.[0]?.content?.parts ?? [];
+  return parts.map((p: any) => p.text ?? "").join("").trim();
+}
 
 export default async function handler(req: any, res: any) {
   if (req.method !== "POST") {
     res.status(405).json({ error: "POST only" });
     return;
   }
-  const key = process.env.ANTHROPIC_API_KEY;
+  const key = process.env.GEMINI_API_KEY;
   if (!key) {
-    res.status(500).json({ error: "ANTHROPIC_API_KEY is not set on the server" });
+    res.status(500).json({ error: "GEMINI_API_KEY is not set on the server" });
     return;
   }
   const facts = req.body?.facts;
@@ -24,30 +32,28 @@ export default async function handler(req: any, res: any) {
     "(3) one practical priority action that the dashboard supports. Do not claim causes. " +
     "End with the phrase: Synthetic data.";
 
-  const upstream = await fetch("https://api.anthropic.com/v1/messages", {
+  const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      "x-api-key": key,
-      "anthropic-version": "2023-06-01",
+      "x-goog-api-key": key,
     },
     body: JSON.stringify({
-      model: "claude-haiku-5-5",
-      max_tokens: 250,
-      system,
-      messages: [{ role: "user", content: JSON.stringify(facts) }],
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: "user", parts: [{ text: JSON.stringify(facts) }] }],
+      generationConfig: { maxOutputTokens: 300, temperature: 0.2 },
     }),
   });
 
   if (!upstream.ok) {
-    res.status(502).json({ error: `Upstream returned ${upstream.status}` });
+    res.status(502).json({ error: `Gemini returned ${upstream.status}` });
     return;
   }
   const data = await upstream.json();
-  const text = (data.content ?? [])
-    .filter((b: any) => b.type === "text")
-    .map((b: any) => b.text)
-    .join("")
-    .trim();
+  const text = extractText(data);
+  if (!text) {
+    res.status(502).json({ error: "Gemini returned no text" });
+    return;
+  }
   res.status(200).json({ text });
 }
