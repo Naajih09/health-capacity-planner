@@ -38,7 +38,7 @@ async function handleRequest(req: any, res: any): Promise<void> {
   const payload = JSON.stringify({
     systemInstruction: { parts: [{ text: system }] },
     contents: [{ role: "user", parts: [{ text: JSON.stringify(facts) }] }],
-    generationConfig: { maxOutputTokens: 1024, temperature: 0.2, thinkingConfig: { thinkingBudget: 0 } },
+    generationConfig: { maxOutputTokens: 1024, temperature: 0.2 },
   });
 
   let upstream: Response | undefined;
