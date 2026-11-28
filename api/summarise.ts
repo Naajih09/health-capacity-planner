@@ -1,6 +1,5 @@
 // Vercel serverless function. Sends only the supplied facts to Gemini and returns a short summary.
 // Requires the GEMINI_API_KEY environment variable, set in the Vercel project settings.
-// Kept under Vercel's 10-second limit on the free tier: at most two attempts, short waits.
 
 const MODEL = "gemini-flash-latest";
 
@@ -28,7 +27,9 @@ export default async function handler(req: any, res: any) {
 
   const system =
     "You write short planning summaries for a health capacity dashboard. " +
-    "Use ONLY the numbers that appear in the facts you are given. Do not introduce any other number. " +
+    "Use ONLY the numbers that appear in the facts you are given. " +
+    "Do not write any other digits. Write counts and ordinal ranks in words instead of digits " +
+    "(for example: 'ranks first', 'two of the three quarters', 'one practical action'). " +
     "Write exactly three sentences: (1) the current strain and where it ranks, (2) recovery against the pre-pandemic baseline, " +
     "(3) one practical priority action that the dashboard supports. Do not claim causes. " +
     "End with the phrase: Synthetic data.";
@@ -36,7 +37,11 @@ export default async function handler(req: any, res: any) {
   const payload = JSON.stringify({
     systemInstruction: { parts: [{ text: system }] },
     contents: [{ role: "user", parts: [{ text: JSON.stringify(facts) }] }],
-    generationConfig: { maxOutputTokens: 220, temperature: 0.2 },
+    generationConfig: {
+      maxOutputTokens: 300,
+      temperature: 0.2,
+      thinkingConfig: { thinkingBudget: 0 },
+    },
   });
 
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
@@ -48,11 +53,12 @@ export default async function handler(req: any, res: any) {
       body: payload,
     });
     if (upstream.status !== 429 && upstream.status !== 503) break;
-    await new Promise((r) => setTimeout(r, 800));
+    await new Promise((r) => setTimeout(r, 1000));
   }
 
   if (!upstream || !upstream.ok) {
-    res.status(502).json({ error: `Gemini returned ${upstream?.status ?? "no response"}` });
+    const detail = upstream ? await upstream.text().catch(() => "") : "";
+    res.status(502).json({ error: `Gemini returned ${upstream?.status ?? "no response"}`, detail: detail.slice(0, 300) });
     return;
   }
   const data = await upstream.json();
