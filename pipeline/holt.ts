@@ -28,10 +28,10 @@ export function holtForecast(fit: HoltFit, h: number): number {
 // Chooses alpha and beta on a 0.05 grid by minimising one-step squared error.
 export function fitBest(y: number[]): { alpha: number; beta: number; fit: HoltFit } {
   let best: { alpha: number; beta: number; fit: HoltFit; sse: number } | null = null;
-  for (let i = 1; i <= 19; i++) {
-    for (let j = 1; j <= 19; j++) {
-      const alpha = round(i * 0.05, 2);
-      const beta = round(j * 0.05, 2);
+  for (let i = 1; i <= 99; i++) {
+    for (let j = 1; j <= 99; j++) {
+      const alpha = round(i * 0.01, 2);
+      const beta = round(j * 0.01, 2);
       const fit = holtFit(y, alpha, beta);
       const sse = fit.resid.reduce((s, r) => s + r * r, 0);
       if (best === null || sse < best.sse) best = { alpha, beta, fit, sse };
