@@ -26,38 +26,45 @@ const fmt = (n: number) => n.toLocaleString("en-GB");
 export function buildRecommendations(data: Data): Recommendation[] {
   const candidates: Recommendation[] = [];
 
-  // 1. Clear the elective backlog where the gap is largest, starting with the worst country.
-  const notRecovered = data.recovery.filter((r) => r.status === "not recovered");
-  const worstGap = [...notRecovered].sort((a, b) => b.gap - a.gap).slice(0, 3);
-  if (worstGap.length > 0) {
-    const [first, ...rest] = worstGap;
-    const restText = rest.length > 0 ? `, then ${rest.map((r) => r.country).join(" and ")}, where waits are also above baseline` : "";
+  // 1. One action for the top-ranked country, combining its recovery gap and priority score.
+  //    Other countries with a recovery gap are named as next priorities, not as separate actions.
+  const notRecovered = data.recovery
+    .filter((r) => r.status === "not recovered")
+    .sort((a, b) => b.gap - a.gap);
+  const top = data.priority[0];
+  const worst = notRecovered[0];
+  if (top) {
+    const gapRow = data.recovery.find((r) => r.country === top.country);
+    const gapText = gapRow ? ` It has a recovery gap of +${gapRow.gap} weeks against baseline.` : "";
+    const others = notRecovered
+      .filter((r) => r.country !== top.country)
+      .slice(0, 2)
+      .map((r) => r.country);
+    const nextText = others.length > 0
+      ? ` The next priorities for waiting-list recovery are ${others.join(" and ")}.`
+      : "";
+    candidates.push({
+      id: "start-with-top-country",
+      action: `Start with ${top.country}: it ranks first on the combined strain and recovery score.${gapText} Review its ICU and length-of-stay pressure before adding capacity.${nextText}`,
+      metric: "priority score (strain and gap ranks); elective_wait_weeks gap against baseline",
+      group: "Top-ranked country",
+      evidence: top.score,
+      evidenceLabel: `Priority score ${top.score.toFixed(1)} (1 is worst)${gapRow ? `; gap +${gapRow.gap} weeks` : ""}`,
+      caveat: "Synthetic data. Strain is measured over 2023 to 2024, and the recovery rule is a planning threshold, not a statistical test.",
+    });
+  } else if (worst) {
     candidates.push({
       id: "backlog",
-      action: `Start elective waiting-list recovery in ${first.country}, which has the largest gap${restText}.`,
+      action: `Start elective waiting-list recovery in ${worst.country}, which has the largest recovery gap.`,
       metric: "elective_wait_weeks (gap against baseline)",
       group: "Countries not recovered, largest gap",
-      evidence: first.gap,
-      evidenceLabel: `Largest gap: +${first.gap} weeks (${first.country})`,
+      evidence: worst.gap,
+      evidenceLabel: `Largest gap: +${worst.gap} weeks (${worst.country})`,
       caveat: "Synthetic data. Gap is current minus baseline, and the recovery rule is a planning threshold, not a statistical test.",
     });
   }
 
-  // 2. Act first where strain and recovery gap are both high.
-  const top = data.priority[0];
-  if (top) {
-    candidates.push({
-      id: "priority",
-      action: `Start with ${top.country}: it ranks first on the combined strain and recovery score. Review its ICU and length-of-stay pressure before adding capacity.`,
-      metric: "priority score (strain rank and gap rank)",
-      group: "Top-ranked country",
-      evidence: top.score,
-      evidenceLabel: `Priority score ${top.score.toFixed(1)} (1 is worst)`,
-      caveat: "Strain is measured over 2023 to 2024 and ranks are relative to the other 31 countries.",
-    });
-  }
-
-  // 3. Release capacity through shorter stays where released beds are largest relative to population.
+  // 2. Release capacity through shorter stays where released beds are largest relative to population.
   const topFreed = [...data.scenarios].sort((a, b) => b.freed_10_per_1000_pop - a.freed_10_per_1000_pop).slice(0, 10);
   const perThousand = topFreed.reduce((a, r) => a + r.freed_10_per_1000_pop, 0) / Math.max(topFreed.length, 1);
   if (topFreed.length > 0) {
@@ -72,7 +79,7 @@ export function buildRecommendations(data: Data): Recommendation[] {
     });
   }
 
-  // 4. Fix staffing before expanding capacity.
+  // 3. Fix staffing before expanding capacity.
   const flagged = data.workforce.filter((r) => r.flag).length;
   if (flagged > 0) {
     candidates.push({
@@ -86,7 +93,7 @@ export function buildRecommendations(data: Data): Recommendation[] {
     });
   }
 
-  // 5. A candidate to investigate, not a proven example of good practice.
+  // 4. A candidate to investigate, not a proven example of good practice.
   const best = [...data.efficiency].sort((a, b) => a.residual - b.residual)[0];
   if (best) {
     candidates.push({
