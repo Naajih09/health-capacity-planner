@@ -15,6 +15,7 @@ export function factsFor(data: Data, country: string) {
   return {
     country,
     priority_rank: prio?.rank ?? 0,
+    priority_rank_word: ["first","second","third","fourth","fifth","sixth","seventh","eighth","ninth","tenth"][(prio?.rank ?? 1) - 1] ?? "",
     total_countries: data.priority.length,
     strain_2023_2024: prio?.strain ?? 0,
     baseline_wait_weeks: rec?.baseline_wait ?? 0,
