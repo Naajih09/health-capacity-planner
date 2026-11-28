@@ -21,20 +21,24 @@ export function passesChecks(r: Recommendation): boolean {
   );
 }
 
+const fmt = (n: number) => n.toLocaleString("en-GB");
+
 export function buildRecommendations(data: Data): Recommendation[] {
   const candidates: Recommendation[] = [];
 
-  // 1. Clear the elective backlog where the gap is largest.
+  // 1. Clear the elective backlog where the gap is largest, starting with the worst country.
   const notRecovered = data.recovery.filter((r) => r.status === "not recovered");
   const worstGap = [...notRecovered].sort((a, b) => b.gap - a.gap).slice(0, 3);
   if (worstGap.length > 0) {
+    const [first, ...rest] = worstGap;
+    const restText = rest.length > 0 ? `, then ${rest.map((r) => r.country).join(" and ")}, where waits are also above baseline` : "";
     candidates.push({
       id: "backlog",
-      action: `Prioritise elective waiting-list recovery in ${worstGap.map((r) => r.country).join(", ")}, where waits are furthest above the pre-pandemic baseline.`,
+      action: `Start elective waiting-list recovery in ${first.country}, which has the largest gap${restText}.`,
       metric: "elective_wait_weeks (gap against baseline)",
       group: "Countries not recovered, largest gap",
-      evidence: worstGap[0].gap,
-      evidenceLabel: `Largest gap: +${worstGap[0].gap} weeks (${worstGap[0].country})`,
+      evidence: first.gap,
+      evidenceLabel: `Largest gap: +${first.gap} weeks (${first.country})`,
       caveat: "Synthetic data. Gap is current minus baseline, and the recovery rule is a planning threshold, not a statistical test.",
     });
   }
@@ -59,7 +63,7 @@ export function buildRecommendations(data: Data): Recommendation[] {
   if (topFreed.length > 0) {
     candidates.push({
       id: "length-of-stay",
-      action: "Pilot a 10% reduction in average length of stay in the ten regions where released beds are largest relative to population, and measure the effect on waits before scaling.",
+      action: `Pilot a 10% reduction in average length of stay in the ten of ${fmt(data.scenarios.length)} regions where released beds are largest relative to population, and measure the effect on waits before scaling.`,
       metric: "avg_length_of_stay_days, scenario freed beds per 1,000 people",
       group: "Top ten regions by beds freed per 1,000 people",
       evidence: perThousand,
@@ -77,22 +81,22 @@ export function buildRecommendations(data: Data): Recommendation[] {
       metric: "vacancy_rate_pct and burnout_index",
       group: "Region-years in the top quartile of vacancy or burnout",
       evidence: flagged,
-      evidenceLabel: `${flagged} of ${data.workforce.length} region-years flagged`,
+      evidenceLabel: `${fmt(flagged)} of ${fmt(data.workforce.length)} region-years flagged`,
       caveat: "Association only. Vacancies and burnout move together in this dataset, but that does not show that one causes the other.",
     });
   }
 
-  // 5. Learn from countries that wait less than their inputs predict.
+  // 5. A candidate to investigate, not a proven example of good practice.
   const best = [...data.efficiency].sort((a, b) => a.residual - b.residual)[0];
   if (best) {
     candidates.push({
       id: "learn-from-outliers",
-      action: `Review what ${best.country} (${best.year}) does differently. Its waits are well below the level its spending and staffing predict.`,
+      action: `Investigate ${best.country} (${best.year}) as a candidate for lessons: its waits sit ${Math.abs(best.residual).toFixed(1)} weeks below what its spending and staffing predict. Check the underlying data before drawing conclusions.`,
       metric: "elective_wait_weeks against model-expected wait",
-      group: "Largest negative residual in the efficiency model",
+      group: "Largest negative residual in the efficiency model (candidate, not proof)",
       evidence: best.residual,
       evidenceLabel: `Residual ${best.residual.toFixed(1)} weeks below expected`,
-      caveat: "The model is a cross-sectional association with a small sample. It cannot show that the difference comes from any particular practice.",
+      caveat: "The model is a cross-sectional association with a small sample, based on one year for one country. It cannot show that the difference comes from any particular practice.",
     });
   }
 
