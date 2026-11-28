@@ -7,10 +7,11 @@ import Priority from "./views/Priority";
 import Capacity from "./views/Capacity";
 import Workforce from "./views/Workforce";
 import Efficiency from "./views/Efficiency";
-import Recommendations from "./views/Recommendations";
 import ForecastView from "./views/Forecast";
+import Summary from "./views/Summary";
+import Recommendations from "./views/Recommendations";
 
-const TABS = ["Overview", "Recovery", "Priority", "Capacity", "Workforce", "Efficiency", "Forecast", "Recommendations"] as const;
+const TABS = ["Overview", "Recovery", "Priority", "Capacity", "Workforce", "Efficiency", "Forecast", "Summary", "Recommendations"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function App() {
@@ -30,7 +31,7 @@ export default function App() {
       <SyntheticBanner />
       <header className="border-b border-slate-200 bg-white px-4 py-3 sm:px-8 sm:py-4">
         <h1 className="text-lg font-semibold text-navy sm:text-xl">Health Capacity Strain and Recovery Planner</h1>
-        <p className="text-xs text-slate-500 sm:text-sm">32 countries, 212 regions, 2018 to 2024</p>
+        <p className="text-xs text-slate-500 sm:text-sm">32 countries, 212 regions, 2018 to 2024. Supports SDG 12: responsible resource use in health care.</p>
         <nav className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
           aria-label="Sections">
           {TABS.map((t) => (
@@ -51,6 +52,7 @@ export default function App() {
         {data && tab === "Workforce" && <Workforce data={data} />}
         {data && tab === "Efficiency" && <Efficiency data={data} />}
         {tab === "Forecast" && <ForecastView />}
+        {data && tab === "Summary" && <Summary data={data} />}
         {data && tab === "Recommendations" && <Recommendations data={data} />}
       </main>
     </div>
