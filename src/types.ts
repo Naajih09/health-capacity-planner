@@ -14,7 +14,7 @@ export interface Data {
   priority: { rank: number; country: string; strain: number; strain_rank: number;
     gap_rank: number; score: number }[];
   scenarios: { system_code: string; country: string; beds_total: number; occupied_proxy: number;
-    freed_5: number; freed_10: number; freed_15: number }[];
+    freed_5: number; freed_10: number; freed_15: number; freed_10_per_1000_pop: number }[];
   workforce: { system_code: string; country: string; survey_year: number;
     vacancy_rate_pct: number; burnout_index: number; flag: boolean }[];
   efficiency: { country: string; year: number; wait: number; expected: number; residual: number }[];

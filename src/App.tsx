@@ -7,8 +7,9 @@ import Priority from "./views/Priority";
 import Capacity from "./views/Capacity";
 import Workforce from "./views/Workforce";
 import Efficiency from "./views/Efficiency";
+import Recommendations from "./views/Recommendations";
 
-const TABS = ["Overview", "Recovery", "Priority", "Capacity", "Workforce", "Efficiency"] as const;
+const TABS = ["Overview", "Recovery", "Priority", "Capacity", "Workforce", "Efficiency", "Recommendations"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function App() {
@@ -47,6 +48,7 @@ export default function App() {
         {data && tab === "Capacity" && <Capacity data={data} />}
         {data && tab === "Workforce" && <Workforce data={data} />}
         {data && tab === "Efficiency" && <Efficiency data={data} />}
+        {data && tab === "Recommendations" && <Recommendations data={data} />}
       </main>
     </div>
   );

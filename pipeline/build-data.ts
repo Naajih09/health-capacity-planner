@@ -161,7 +161,7 @@ const scenarios = latest.map((r) => {
   return {
     system_code: r.system_code, country: r.country, beds_total: round(beds),
     occupied_proxy: round(occupied),
-    freed_5: round(occupied * 0.05), freed_10: round(occupied * 0.10), freed_15: round(occupied * 0.15),
+    freed_5: round(occupied * 0.05), freed_10: round(occupied * 0.10), freed_15: round(occupied * 0.15), freed_10_per_1000_pop: round((occupied * 0.10) / r.population_thousands, 3),
   };
 });
 
